@@ -6,6 +6,7 @@ from datetime import datetime
 
 
 def generate_report(analysis_results, security_results):
+    """Generate JSON and HTML reports for code analysis."""
 
     os.makedirs("reports", exist_ok=True)
 
@@ -29,13 +30,13 @@ def generate_report(analysis_results, security_results):
             if severity in severity_counts:
                 severity_counts[severity] += 1
 
-    # Calculate a project-defined risk score
+    # Calculate project-defined risk score
     total_files = max(len(analysis_results), 1)
 
     weighted_findings = (
         severity_counts["HIGH"] * 10
         + severity_counts["MEDIUM"] * 5
-        + severity_counts["LOW"] * 1
+        + severity_counts["LOW"]
     )
 
     severity_score = (
@@ -71,7 +72,7 @@ def generate_report(analysis_results, security_results):
         "risk_score": risk_score,
         "risk_level": risk_level,
         "risk_score_note": (
-            "Project-defined heuristic, not a CVSS score."
+            "Project-defined heuristic, not an official CVSS score."
         ),
         "analysis_results": analysis_results,
         "security_results": security_results
@@ -86,11 +87,13 @@ def generate_report(analysis_results, security_results):
     rows = ""
 
     for item in analysis_results:
-
         complexity_items = item.get("complexity", [])
 
         max_complexity = max(
-            [c.get("complexity", 0) for c in complexity_items],
+            [
+                c.get("complexity", 0)
+                for c in complexity_items
+            ],
             default=0
         )
 
@@ -109,8 +112,12 @@ def generate_report(analysis_results, security_results):
     security_rows = ""
 
     for result in security_results:
-
         for finding in result.get("findings", []):
+
+            cwe = finding.get("cwe_mapping", {})
+
+            if not isinstance(cwe, dict):
+                cwe = {}
 
             security_rows += f"""
             <tr>
@@ -118,6 +125,8 @@ def generate_report(analysis_results, security_results):
                 <td>{finding.get('line_number', 0)}</td>
                 <td>{html.escape(str(finding.get('issue_severity', 'Unknown')))}</td>
                 <td>{html.escape(str(finding.get('test_id', '')))}</td>
+                <td>{html.escape(str(cwe.get('cwe', 'Not Mapped')))}</td>
+                <td>{html.escape(str(cwe.get('name', 'Manual Review Required')))}</td>
                 <td>{html.escape(str(finding.get('issue_text', '')))}</td>
             </tr>
             """
@@ -125,7 +134,7 @@ def generate_report(analysis_results, security_results):
     if not security_rows:
         security_rows = """
         <tr>
-            <td colspan="5">No Bandit findings were reported.</td>
+            <td colspan="7">No Bandit findings were reported.</td>
         </tr>
         """
 
@@ -133,8 +142,10 @@ def generate_report(analysis_results, security_results):
     html_path = "reports/analysis_report.html"
 
     page = f"""
+    <!DOCTYPE html>
     <html>
     <head>
+        <meta charset="UTF-8">
         <title>Code Intelligence System Report</title>
 
         <style>
@@ -142,6 +153,7 @@ def generate_report(analysis_results, security_results):
                 font-family: Arial, sans-serif;
                 padding: 25px;
                 background: #f5f5f5;
+                color: #222;
             }}
 
             h1, h2 {{
@@ -158,6 +170,10 @@ def generate_report(analysis_results, security_results):
             .risk {{
                 font-size: 24px;
                 font-weight: bold;
+            }}
+
+            .table-container {{
+                overflow-x: auto;
             }}
 
             table {{
@@ -225,7 +241,8 @@ def generate_report(analysis_results, security_results):
             <p>
                 <small>
                     Risk score is a project-defined heuristic,
-                    not an official CVSS score.
+                    not an official CVSS score. Bandit findings
+                    require manual validation.
                 </small>
             </p>
 
@@ -233,6 +250,7 @@ def generate_report(analysis_results, security_results):
 
         <h2>Code Analysis</h2>
 
+        <div class="table-container">
         <table>
             <tr>
                 <th>File</th>
@@ -246,21 +264,26 @@ def generate_report(analysis_results, security_results):
             {rows}
 
         </table>
+        </div>
 
-        <h2>Security Findings (Bandit)</h2>
+        <h2>Security Findings (Bandit + CWE Mapping)</h2>
 
+        <div class="table-container">
         <table>
             <tr>
                 <th>File</th>
                 <th>Line</th>
                 <th>Severity</th>
                 <th>Test ID</th>
+                <th>CWE ID</th>
+                <th>CWE Description</th>
                 <th>Finding</th>
             </tr>
 
             {security_rows}
 
         </table>
+        </div>
 
     </body>
     </html>

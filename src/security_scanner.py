@@ -1,10 +1,11 @@
-
 import subprocess
 import json
 
+from src.security_mapping import get_cwe_mapping
+
 
 def scan_security(file_path):
-    """Scan a Python file using Bandit."""
+    """Scan a Python file using Bandit and add CWE mapping."""
 
     try:
         result = subprocess.run(
@@ -13,16 +14,21 @@ def scan_security(file_path):
             text=True
         )
 
-        # Bandit may return a non-zero exit code when it finds issues
         if result.stdout.strip():
             report = json.loads(result.stdout)
 
+            findings = []
+
+            for finding in report.get("results", []):
+                finding["cwe_mapping"] = get_cwe_mapping(
+                    finding.get("test_id", "")
+                )
+                findings.append(finding)
+
             return {
                 "file": file_path,
-                "issues_found": report.get("metrics", {}).get(
-                    "_totals", {}
-                ).get("issues", 0),
-                "findings": report.get("results", []),
+                "issues_found": len(findings),
+                "findings": findings,
                 "status": "Success"
             }
 
