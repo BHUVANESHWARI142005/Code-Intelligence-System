@@ -28,10 +28,8 @@ It scans Python files, extracts code structure, calculates cyclomatic complexity
 
 ## Project Structure
 
-```text
 Code_Intelligence_System/
 │
-├── scrapy/ 
 ├── src/
 │   ├── __init__.py
 │   ├── scanner.py
@@ -39,12 +37,14 @@ Code_Intelligence_System/
 │   ├── security_scanner.py
 │   └── report_generator.py
 │
-├── reports/
 ├── tests/
+│   └── test_code_intelligence.py
+│
 ├── main.py
 ├── requirements.txt
-└── README.md
-```
+├── README.md
+├── SYSTEM_ARCHITECTURE.md
+└── .gitignore
 
 ## Installation and Setup
 
